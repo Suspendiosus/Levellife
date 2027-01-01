@@ -1,0 +1,54 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:lesson_engine/core.dart';
+import 'package:reader_ui/app.dart';
+
+void main() {
+  testWidgets('learn, retry, search and make a copy', (t) async {
+    await t.pumpWidget(
+      Life('База жизни: туториал', 0xff5534ca, Profile.fresh()),
+    );
+    Future<void> tap(String s) async {
+      final f = find.text(s).first;
+      await t.ensureVisible(f);
+      await t.pumpAndSettle();
+      await t.tap(f);
+      await t.pumpAndSettle();
+    }
+
+    await tap('Пропустить');
+    await tap('Начать урок');
+    await tap('Проверить себя');
+    await tap(cards.first.wrong);
+    expect(find.text(cards.first.explain), findsOneWidget);
+    await tap(cards.first.right);
+    await tap('К маршруту');
+    await tap('Помощь');
+    await t.enterText(find.byType(TextField), 'макарошки');
+    await t.pumpAndSettle();
+    await tap(cards[2].title);
+    await tap('Создать чек-лист');
+    expect(find.text('Щипцы'), findsOneWidget);
+  });
+  for (final size in [
+    const Size(320, 640),
+    const Size(390, 844),
+    const Size(768, 1024),
+    const Size(1180, 820),
+  ]) {
+    testWidgets('adaptive $size', (t) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = size;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
+      t.platformDispatcher.textScaleFactorTestValue = 1.8;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      final p = Profile.fresh();
+      p.data['welcome'] = false;
+      p.data['theme'] = 2;
+      await t.pumpWidget(Life('База жизни: туториал', 0xff5534ca, p));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+    });
+  }
+}
