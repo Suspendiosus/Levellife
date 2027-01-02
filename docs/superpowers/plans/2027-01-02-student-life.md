@@ -10,5 +10,5 @@
 - [x] Ensure search for «первое общежитие», «общага» returns the full route; connect lesson links.
 - [x] Preserve age-appropriate safeguarding, remove explicit sex-education proposals; review alcohol lesson wording for minors.
 - [x] Regenerate coverage report and update content/quality/journey docs.
-- [x] Run generator checks, 12 engine and 14 widget tests, analyze both changed packages.
-- [ ] Verify Android build and signing; do not claim device testing.
+- [x] Run generator checks, 12 engine and 14 widget tests, analyze all six packages and apps.
+- [x] Verify Android build and signing; do not claim device testing. APK 0.5.0 built and verified; different debug signature, export/restore required for prior installation.
