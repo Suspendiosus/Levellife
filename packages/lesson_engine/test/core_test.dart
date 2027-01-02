@@ -4,10 +4,88 @@ import 'package:lesson_engine/core.dart';
 import 'dart:io';
 
 void main() {
+  test('every planned topic has a real lesson', () {
+    const expectedCounts = [
+      29,
+      45,
+      20,
+      16,
+      20,
+      50,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      16,
+      6,
+      12,
+    ];
+    final expected = {
+      for (int c = 0; c < expectedCounts.length; c++)
+        for (int n = 1; n <= expectedCounts[c]; n++)
+          'C${(c + 1).toString().padLeft(2, '0')}.${n.toString().padLeft(2, '0')}',
+    };
+    expect(expected.length, 262);
+    final actual = cards.map((c) => c.id.substring(0, 6)).toSet();
+    expect(expected.difference(actual), isEmpty);
+    for (final id in [
+      'C06.51',
+      'C06.52',
+      'C06.53',
+      'C06.54',
+      'C06.55',
+      'C06.56',
+      'C14.07',
+      'C14.08',
+    ]) {
+      expect(actual, contains(id));
+    }
+  });
+  test('outdoor cooking and alcohol queries are specific', () {
+    for (final e in {
+      'как разжечь костер': 'C06.52',
+      'как разжечь мангал': 'C06.53',
+      'угли из дров': 'C06.54',
+      'как мариновать шашлык': 'C06.55',
+      'как жарить шашлык': 'C06.56',
+      'как потушить костер': 'C06.57',
+      'мешать алкоголь': 'C14.07',
+      'алкогольное отравление': 'C14.08',
+    }.entries) {
+      expect(search(e.key).first.id, e.value, reason: e.key);
+    }
+  });
+  test(
+    'emergency search shows specific safe next steps without hiding SOS',
+    () {
+      expect(urgent('горит масло'), isTrue);
+      expect(emergencyGuides('горит масло').first.id, 'C06.05');
+      expect(urgent('пахнет газом'), isTrue);
+      expect(emergencyGuides('пахнет газом').first.id, 'C14.05');
+      expect(urgent('человек не дышит'), isTrue);
+      expect(emergencyGuides('человек не дышит').first.id, 'C14.01');
+      expect(urgent('как пожарить шашлык'), isFalse);
+      expect(urgent('алгоритм работы'), isFalse);
+    },
+  );
+  test('every title finds its own card or the emergency guidance', () {
+    final missing = <String>[];
+    for (final c in cards) {
+      final results = urgent(c.title)
+          ? emergencyGuides(c.title)
+          : search(c.title);
+      if (!results.any((r) => r.id == c.id)) missing.add(c.id);
+    }
+    expect(missing, isEmpty);
+  });
   test('catalog', () {
     validate();
-    expect(cards.length, 74);
-    expect(cards.map((c) => c.stage).toSet().length, 12);
+    expect(cards.length, 304);
+    expect(cards.map((c) => c.stage).toSet().length, 15);
     expect(cards.map((c) => c.id.substring(0, 3)).toSet().length, 17);
   });
   test('full first flight journey is searchable and keeps the old id', () {

@@ -73,6 +73,11 @@ Widget illustration(int i, int j) {
               ? CustomPaint(size: const Size(230, 100), painter: _Shanks())
               : cards[i].id == 'C02.07' && j == 0
               ? CustomPaint(size: const Size(220, 100), painter: _Profiles())
+              : cards[i].id == 'C06.56' && (j == 1 || j == 2)
+              ? CustomPaint(
+                  size: const Size(245, 100),
+                  painter: _GrillDiagram(j),
+                )
               : Icon(
                   i < visuals.length
                       ? visuals[i][j]
@@ -360,4 +365,91 @@ class _Profiles extends CustomPainter {
 
   @override
   bool shouldRepaint(_Profiles oldDelegate) => false;
+}
+
+// Original explanatory diagram, not a photograph of a real grill.
+class _GrillDiagram extends CustomPainter {
+  final int step;
+  _GrillDiagram(this.step);
+  @override
+  void paint(Canvas c, Size size) {
+    final sx = size.width / 245;
+    final sy = size.height / 100;
+    c.save();
+    c.scale(sx, sy);
+    void label(String s, double x, double y) {
+      final t = TextPainter(
+        text: TextSpan(
+          text: s,
+          style: const TextStyle(
+            color: ink,
+            fontWeight: FontWeight.w700,
+            fontSize: 12,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      t.paint(c, Offset(x - t.width / 2, y));
+    }
+
+    if (step == 1) {
+      final tray = RRect.fromRectAndRadius(
+        const Rect.fromLTWH(18, 8, 209, 62),
+        const Radius.circular(10),
+      );
+      c.drawRRect(tray, Paint()..color = const Color(0xffe3e2e8));
+      c.drawRRect(
+        tray,
+        Paint()
+          ..color = ink
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 3,
+      );
+      // Coals in only one portion of the grill; no tall flames.
+      for (var y = 0; y < 2; y++) {
+        for (var x = 0; x < 5; x++) {
+          c.drawCircle(
+            Offset(31 + x * 17.0 + (y % 2) * 5, 25 + y * 23.0),
+            7,
+            Paint()..color = const Color(0xffdc7042),
+          );
+        }
+      }
+      c.drawLine(
+        const Offset(130, 14),
+        const Offset(130, 64),
+        Paint()
+          ..color = ink
+          ..strokeWidth = 2,
+      );
+      label('Жар углей', 76, 77);
+      label('Меньше жара', 178, 77);
+    } else {
+      final piece = RRect.fromRectAndRadius(
+        const Rect.fromLTWH(48, 15, 115, 57),
+        const Radius.circular(16),
+      );
+      c.drawRRect(piece, Paint()..color = const Color(0xffbf6945));
+      c.drawCircle(const Offset(106, 44), 4, Paint()..color = ink);
+      c.drawLine(
+        const Offset(106, 44),
+        const Offset(193, 21),
+        Paint()
+          ..color = ink
+          ..strokeWidth = 4,
+      );
+      c.drawRRect(
+        RRect.fromRectAndRadius(
+          const Rect.fromLTWH(182, 10, 47, 20),
+          const Radius.circular(5),
+        ),
+        Paint()..color = ink,
+      );
+      label('Щуп в центре куска', 122, 78);
+    }
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(_GrillDiagram oldDelegate) => oldDelegate.step != step;
 }

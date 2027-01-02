@@ -683,6 +683,11 @@ class _Life extends State<Life> {
           () => change(() => p.flag('known', id, !has('known', index))),
         ),
       body('Понадобится · ${c.items.join(', ')}'),
+      if (c.stage == 'Костёр и мангал') ...[
+        heading('Другие шаги: костёр и мангал', size: 20),
+        for (final i in routeStages[c.stage]!)
+          if (i != index) tile(i, quick: quick),
+      ],
       if (c.stage == 'Первый перелёт') ...[
         heading('Другие шаги первого перелёта', size: 20),
         for (final i in orderedStage(routeStages[c.stage]!))
@@ -799,9 +804,12 @@ class _Life extends State<Life> {
       onChanged: (s) => setState(() => query = s),
     ),
     const SizedBox(height: 16),
-    if (urgent(query))
-      ...sos()
-    else if (query.trim().isNotEmpty) ...[
+    if (urgent(query)) ...[
+      ...sos(),
+      heading('Дальнейшие безопасные действия', size: 20),
+      for (final c in emergencyGuides(query))
+        tile(cards.indexOf(c), quick: true),
+    ] else if (query.trim().isNotEmpty) ...[
       heading('Результаты поиска', size: 20),
       if (guideResults.isEmpty)
         body('Проверенного ответа пока нет. Попробуй другое слово.'),

@@ -53,6 +53,21 @@ void main() {
     expect(find.text('Разделы'), findsOneWidget);
     expect(find.text('паспортный контроль'), findsNothing);
   });
+  testWidgets('urgent oil search preserves SOS and offers relevant guidance', (
+    t,
+  ) async {
+    final p = Profile.fresh()..data['welcome'] = false;
+    await t.pumpWidget(Life('База жизни: туториал', 0xff5534ca, p));
+    await t.tap(find.text('Помощь'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'горит масло');
+    await t.pumpAndSettle();
+    expect(find.text('Россия · 112'), findsOneWidget);
+    expect(
+      find.text('Что делать, если загорелось масло на сковороде?'),
+      findsOneWidget,
+    );
+  });
   testWidgets('learn, retry, search and make a copy', (t) async {
     await t.pumpWidget(
       Life('База жизни: туториал', 0xff5534ca, Profile.fresh()),

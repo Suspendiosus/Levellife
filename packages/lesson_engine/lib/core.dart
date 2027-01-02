@@ -6,6 +6,7 @@ part 'catalog.dart';
 part 'expanded_catalog.dart';
 part 'everyday_catalog.dart';
 part 'flight_catalog.dart';
+part 'full_curriculum.dart';
 
 typedef JsonRow = Map<String, dynamic>;
 
@@ -172,8 +173,34 @@ bool urgent(String q) {
   }
   final risk = v.replaceAll('не горит', '');
   return RegExp(
-    r'горит|загорел|запах газа|пахнет газ|угрожа|травм|задым|залива|затоп|(?:^| )112(?: |$)|напали|утечка газа',
+    r'(?:^| )горит(?: |$)|загорел|запах газа|пахнет газ|угрожа|травм|задым|залива|затоп|(?:^| )112(?: |$)|напали|утечка газа|не дышит|без сознания|не просыпается|сильное кровотечение|вспыхнуло масло',
   ).hasMatch(risk);
+}
+
+/// Urgency is never downgraded to a lesson or quiz. The SOS screen precedes
+/// a short list of relevant safe guidance, not a diagnostic decision.
+List<Skill> emergencyGuides(String input) {
+  final q = clean(input);
+  final ids = <String>[];
+  if (q.contains('масло') || q.contains('сковород')) ids.add('C06.05');
+  if (q.contains('газ')) ids.add('C14.05');
+  if (RegExp(r'алкогол|перепил').hasMatch(q)) ids.add('C14.08');
+  if (RegExp(
+    r'не дышит|без сознания|не просыпается|травм|кровотечен',
+  ).hasMatch(q))
+    ids.add('C14.01');
+  if (RegExp(r'электр|розетк|проводк').hasMatch(q)) ids.add('C04.04');
+  if (RegExp(r'затоп|залива|течет вода|течь воды').hasMatch(q))
+    ids.add('C03.02');
+  if (RegExp(r'угрожа|напали|преследу').hasMatch(q)) ids.add('C17.07');
+  if (RegExp(r'пожар|задым|загорел|(?:^| )горит(?: |$)').hasMatch(q))
+    ids.add('C14.04');
+  // Exact titles remain discoverable after the immediate safety guidance.
+  for (final card in cards) {
+    if (clean(card.title) == q) ids.add(card.id);
+  }
+  ids.add('C14.06');
+  return [for (final id in ids.toSet()) cards.firstWhere((c) => c.id == id)];
 }
 
 List<Skill> get firstFlightJourney => [
@@ -195,6 +222,8 @@ List<Skill> search(String input) {
   final q = clean(input);
   if (q.isEmpty) return cards;
   if (urgent(q)) return [];
+  final exact = cards.where((c) => clean(c.title) == q).toList();
+  if (exact.isNotEmpty) return exact;
   if ([
     'первый полет',
     'первый перелет',
