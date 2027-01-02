@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 part 'catalog.dart';
 part 'expanded_catalog.dart';
+part 'everyday_catalog.dart';
 
 typedef JsonRow = Map<String, dynamic>;
 
@@ -163,9 +164,17 @@ String clean(String q) => q
     .replaceAll('ё', 'е')
     .replaceAll(RegExp('[^а-яa-z0-9]+'), ' ')
     .trim();
-bool urgent(String q) => RegExp(
-  r'пожар|горит|загорел|запах газа|пахнет газ|угрожа|травм|задым|залива|затоп|112|напали|утечка газа',
-).hasMatch(clean(q));
+bool urgent(String q) {
+  final v = clean(q);
+  if (RegExp(r'(?:^| )пожар(?:а|у|е|ом|ы|ов)?(?: |$)').hasMatch(v)) {
+    return true;
+  }
+  final risk = v.replaceAll('не горит', '');
+  return RegExp(
+    r'горит|загорел|запах газа|пахнет газ|угрожа|травм|задым|залива|затоп|(?:^| )112(?: |$)|напали|утечка газа',
+  ).hasMatch(risk);
+}
+
 List<Skill> search(String input) {
   final q = clean(input);
   if (q.isEmpty) return cards;
@@ -210,6 +219,11 @@ List<Skill> search(String input) {
   return [for (final r in ranked) r.card];
 }
 
+List<Skill> recommendations(int group) => [
+  for (final c in cards)
+    if (group == 3 || c.audience == 0 || c.audience == group) c,
+];
+
 void validate() {
   check(
     cards.isNotEmpty && cards.map((c) => c.id).toSet().length == cards.length,
@@ -217,6 +231,7 @@ void validate() {
   for (final c in cards) {
     check(RegExp(r'^C\d\d\.\d\d').hasMatch(c.id));
     check(c.steps.length == 3 && c.items.length >= 2 && c.right != c.wrong);
+    check(c.audience >= 0 && c.audience <= 2);
     check(
       [
         c.title,

@@ -78,6 +78,30 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Как сварить макароны?'), findsOneWidget);
   });
+  testWidgets('personalized onboarding keeps opposite topics searchable', (
+    t,
+  ) async {
+    final p = Profile.fresh();
+    await t.pumpWidget(Life('База жизни: туториал', 0xff5534ca, p));
+    Future<void> tap(String s) async {
+      final f = find.text(s).first;
+      await t.ensureVisible(f);
+      await t.pumpAndSettle();
+      await t.tap(f);
+      await t.pumpAndSettle();
+    }
+
+    await tap('Женские');
+    await tap('Научи меня');
+    expect(p.data['group'], 2);
+    await tap('Помощь');
+    await t.enterText(find.byType(TextField), 'уролог');
+    await t.pumpAndSettle();
+    expect(
+      find.text('Как подготовиться к первому визиту к урологу?'),
+      findsOneWidget,
+    );
+  });
   for (final size in [
     const Size(320, 640),
     const Size(390, 844),

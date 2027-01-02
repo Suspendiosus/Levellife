@@ -6,8 +6,9 @@ import 'dart:io';
 void main() {
   test('catalog', () {
     validate();
-    expect(cards.length, 49);
+    expect(cards.length, 66);
     expect(cards.map((c) => c.stage).toSet().length, 12);
+    expect(cards.map((c) => c.id.substring(0, 3)).toSet().length, 17);
   });
   test('direct search', () {
     for (final q in [
@@ -19,7 +20,7 @@ void main() {
       expect(search(q).first.id, 'C06.11');
     }
     expect(search('скока варить рис').first.id, 'C06.12');
-    for (final q in ['повестка', 'как получить отпуск', 'риски кредита']) {
+    for (final q in ['риски кредита']) {
       expect(search(q), isEmpty);
     }
   });
@@ -38,6 +39,23 @@ void main() {
       'как заварить чай': 'C06.42',
       'как настроить вайфай': 'C15.11',
       'как записаться к врачу': 'C14.02.booking',
+      'как перекрыть воду': 'C03.01',
+      'что такое сифон': 'C03.05',
+      'как выбрать лампочку': 'C04.08',
+      'почему индикаторная отвёртка не светится': 'C04.12',
+      'за что я плачу в жкх': 'C05.07',
+      'как написать заявление на отпуск': 'C10.03',
+      'как найти налоговое уведомление': 'C08.05',
+      'как написать претензию в магазин': 'C17.08',
+      'первый визит к урологу': 'C14.02.urology',
+      'первый визит к гинекологу': 'C14.02.gynecology',
+      'как подготовиться к визиту в военкомат': 'C11.06.military',
+      'что делать с повесткой': 'C11.06.military',
+      'как пожарить яичницу': 'C06.09',
+      'как варить суп': 'C06.14',
+      'как замесить тесто': 'C06.29',
+      'как сварить кофе в турке': 'C06.43',
+      'как пользоваться стиралкой': 'C01.08',
     };
     for (final entry in examples.entries) {
       final result = search(entry.key);
@@ -47,6 +65,19 @@ void main() {
     expect(search('совершенно неизвестная тема 123'), isEmpty);
     expect(search('риски кредита'), isEmpty);
     expect(search('горит масло'), isEmpty);
+    expect(urgent('пожар в квартире'), isTrue);
+    expect(urgent('как пожарить яичницу'), isFalse);
+  });
+  test('recommendations respect interest without restricting search', () {
+    final common = recommendations(0);
+    expect(common.every((c) => c.audience == 0), isTrue);
+    expect(recommendations(1).any((c) => c.id == 'C14.02.urology'), isTrue);
+    expect(recommendations(1).any((c) => c.id == 'C14.02.gynecology'), isFalse);
+    expect(recommendations(2).any((c) => c.id == 'C14.02.gynecology'), isTrue);
+    expect(recommendations(2).any((c) => c.id == 'C14.02.urology'), isFalse);
+    expect(recommendations(3), hasLength(cards.length));
+    expect(search('гинеколог').first.id, 'C14.02.gynecology');
+    expect(search('уролог').first.id, 'C14.02.urology');
   });
   test(
     'independent copies, atomic restart, invalid and foreign backups',

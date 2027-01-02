@@ -317,7 +317,7 @@ class _Life extends State<Life> {
           ),
       ],
     ),
-    body('Сейчас доступны общие темы. Все материалы открыты при любом выборе.'),
+    body('Выбор меняет рекомендации. Все материалы открыты при любом выборе.'),
     button(
       'Научи меня',
       () => change(() {
@@ -433,7 +433,14 @@ class _Life extends State<Life> {
           ),
         ),
       heading('Навык дня', size: 20),
-      tile(DateTime.now().difference(DateTime(2025)).inDays % cards.length),
+      tile(
+        cards.indexOf(
+          recommendations(d['group'])[DateTime.now()
+                  .difference(DateTime(2025))
+                  .inDays %
+              recommendations(d['group']).length],
+        ),
+      ),
     ];
   }
 
@@ -480,10 +487,11 @@ class _Life extends State<Life> {
         button(
           'К маршруту',
           () => change(() {
-            final next = List.generate(
-              cards.length,
-              (j) => j,
-            ).where((j) => !mastered(j));
+            final next = List.generate(cards.length, (j) => j).where(
+              (j) =>
+                  !mastered(j) &&
+                  recommendations(d['group']).contains(cards[j]),
+            );
             if (next.isNotEmpty) d['focus'] = next.first;
             tab = 0;
             view = '';

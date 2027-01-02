@@ -15,6 +15,7 @@ class Skill {
       source;
   final List<String> steps, items;
   final String caution;
+  final int audience; // 0 common, 1 male-specific, 2 female-specific
   const Skill(
     this.id,
     this.stage,
@@ -31,6 +32,7 @@ class Skill {
     this.items, [
     this.source = 'Авторский пример',
     this.caution = '',
+    this.audience = 0,
   ]);
 }
 
@@ -298,4 +300,5 @@ const cards = [
     'https://www.makfa.ru/tasty/kak-varit-ris/',
   ),
   ...extraCards,
+  ...everydayCards,
 ];

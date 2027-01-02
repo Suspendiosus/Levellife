@@ -279,6 +279,7 @@ class _Shanks extends CustomPainter {
         text: TextSpan(
           text: text,
           style: const TextStyle(
+            fontFamily: 'Roboto',
             color: ink,
             fontSize: 11,
             fontWeight: FontWeight.bold,
