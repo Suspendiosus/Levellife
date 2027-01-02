@@ -547,6 +547,10 @@ class _Life extends State<Life> {
         body(
           'Начни с вида рейса и покупки билета, потом собери вещи и разберись в аэропорту.',
         ),
+      if (selectedStage == 'Первое общежитие')
+        body(
+          'Начни с получения места и документов, затем собери вещи, познакомься с соседями и обустрой быт. Правила своего корпуса уточняй заранее.',
+        ),
       for (final i in orderedStage(indices)) tile(i),
     ];
   }
@@ -685,6 +689,11 @@ class _Life extends State<Life> {
       body('Понадобится · ${c.items.join(', ')}'),
       if (c.stage == 'Костёр и мангал') ...[
         heading('Другие шаги: костёр и мангал', size: 20),
+        for (final i in routeStages[c.stage]!)
+          if (i != index) tile(i, quick: quick),
+      ],
+      if (c.stage == 'Первое общежитие') ...[
+        heading('Другие шаги: первое общежитие', size: 20),
         for (final i in routeStages[c.stage]!)
           if (i != index) tile(i, quick: quick),
       ],

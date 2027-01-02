@@ -82,10 +82,22 @@ void main() {
     }
     expect(missing, isEmpty);
   });
+  test('first dormitory journey is discoverable and has checklists', () {
+    final route = cards.where((c) => c.stage == 'Первое общежитие').toList();
+    expect(route.length, 18);
+    expect(route.first.id, 'C05.21');
+    expect(route.last.id, 'C05.38');
+    expect(search('общага').map((c) => c.id), route.map((c) => c.id));
+    expect(search('что взять в общагу').first.id, 'C05.24');
+    expect(search('шумные соседи в общежитии').first.id, 'C05.31');
+    expect(route.every((c) => c.items.length >= 2), isTrue);
+    expect(cards[303].id, 'C16.09');
+    expect(search('первое общежитие').map((c) => c.id), route.map((c) => c.id));
+  });
   test('catalog', () {
     validate();
-    expect(cards.length, 304);
-    expect(cards.map((c) => c.stage).toSet().length, 15);
+    expect(cards.length, 370);
+    expect(cards.map((c) => c.stage).toSet().length, 20);
     expect(cards.map((c) => c.id.substring(0, 3)).toSet().length, 17);
   });
   test('full first flight journey is searchable and keeps the old id', () {

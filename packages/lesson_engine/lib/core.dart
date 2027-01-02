@@ -232,6 +232,15 @@ List<Skill> search(String input) {
     'полет в первый раз',
   ].contains(q))
     return firstFlightJourney;
+  if ([
+    'общага',
+    'общежитие',
+    'первое общежитие',
+    'первый раз в общаге',
+    'жизнь в общежитии',
+  ].contains(q)) {
+    return cards.where((c) => c.stage == 'Первое общежитие').toList();
+  }
   final words = q.split(' ');
   bool token(String alias, String word) {
     // Short aliases must match a full word: «риски» is not «рис».

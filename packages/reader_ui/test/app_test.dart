@@ -25,6 +25,29 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text(cards[10].title), findsOneWidget);
   });
+  testWidgets('dormitory search opens a packing list and saves a checklist', (
+    t,
+  ) async {
+    final p = Profile.fresh()..data['welcome'] = false;
+    await t.pumpWidget(Life('База жизни: туториал', 0xff5534ca, p));
+    await t.tap(find.text('Помощь'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'что взять в общагу');
+    await t.pumpAndSettle();
+    final title = find.text('Что взять с собой в общежитие?').first;
+    await t.ensureVisible(title);
+    await t.tap(title);
+    await t.pumpAndSettle();
+    final button = find.text('Создать чек-лист');
+    await t.ensureVisible(button);
+    await t.tap(button);
+    await t.pumpAndSettle();
+    expect(p.lists.last['guide'], 'C05.24');
+    expect(
+      (p.lists.last['items'] as List).any((i) => i['title'] == 'Тапочки'),
+      isTrue,
+    );
+  });
   testWidgets('personal lists are one tap from the personal hub', (t) async {
     final p = Profile.fresh()..data['welcome'] = false;
     await t.pumpWidget(Life('База жизни: туториал', 0xff5534ca, p));
