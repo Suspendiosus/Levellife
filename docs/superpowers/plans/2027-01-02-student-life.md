@@ -10,4 +10,5 @@
 - [x] Ensure search for «первое общежитие», «общага» returns the full route; connect lesson links.
 - [x] Preserve age-appropriate safeguarding, remove explicit sex-education proposals; review alcohol lesson wording for minors.
 - [x] Regenerate coverage report and update content/quality/journey docs.
-- [ ] Run generator checks, Dart/Flutter tests/analyze and build if SDK available. Verify changes before reporting.
+- [x] Run generator checks, 12 engine and 14 widget tests, analyze both changed packages.
+- [ ] Verify Android build and signing; do not claim device testing.

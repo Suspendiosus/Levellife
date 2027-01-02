@@ -77,10 +77,11 @@ class _Life extends State<Life> {
   void open(int i, {bool quick = false}) => change(() {
     if (view != 'lesson' && view != 'guide') returnView = view;
     index = i;
-    view = quick ? 'guide' : 'lesson';
+    final sensitive = guidanceOnly(cards[i]);
+    view = quick || sensitive ? 'guide' : 'lesson';
     missed = false;
     p.flag('recent', cards[i].id, true);
-    if (!quick) d['focus'] = i;
+    if (!quick && !sensitive) d['focus'] = i;
   });
   void back() => setState(() {
     if (view == 'sos') {
@@ -456,11 +457,13 @@ class _Life extends State<Life> {
   );
 
   List<Widget> home() {
-    final i = d['focus'] as int;
+    final focus = d['focus'] as int;
+    final i = guidanceOnly(cards[focus]) ? 0 : focus;
+    final total = cards.where((c) => !guidanceOnly(c)).length;
     final completed = List.generate(
       cards.length,
       (j) => j,
-    ).where(mastered).length;
+    ).where((j) => !guidanceOnly(cards[j]) && mastered(j)).length;
     return [
       banner(
         'Взрослеть можно без паники',
@@ -494,9 +497,9 @@ class _Life extends State<Life> {
           primary: true,
         ),
       ]),
-      body('$completed из ${cards.length} навыков отмечено'),
+      body('$completed из $total навыков отмечено'),
       LinearProgressIndicator(
-        value: completed / cards.length,
+        value: completed / total,
         minHeight: 8,
         borderRadius: BorderRadius.circular(8),
       ),
@@ -504,10 +507,10 @@ class _Life extends State<Life> {
       heading('Навык дня', size: 20),
       tile(
         cards.indexOf(
-          recommendations(d['group'])[DateTime.now()
+          learningRecommendations(d['group'])[DateTime.now()
                   .difference(DateTime(2025))
                   .inDays %
-              recommendations(d['group']).length],
+              learningRecommendations(d['group']).length],
         ),
       ),
     ];
@@ -521,7 +524,9 @@ class _Life extends State<Life> {
       for (final entry in groups.entries)
         actionTile(
           entry.key,
-          '${entry.value.where(mastered).length} из ${entry.value.length} навыков',
+          entry.key == 'Утрата близкого'
+              ? 'Памятки · ${entry.value.length} шагов'
+              : '${entry.value.where(mastered).length} из ${entry.value.length} навыков',
           symbolFor(entry.value.first),
           () => setState(() {
             selectedStage = entry.key;
@@ -536,16 +541,22 @@ class _Life extends State<Life> {
     final count = indices.where(mastered).length;
     return [
       heading(selectedStage),
-      body('$count из ${indices.length} навыков отмечено'),
-      LinearProgressIndicator(
-        value: indices.isEmpty ? 0 : count / indices.length,
-        minHeight: 8,
-        borderRadius: BorderRadius.circular(8),
-      ),
+      if (selectedStage != 'Утрата близкого') ...[
+        body('$count из ${indices.length} навыков отмечено'),
+        LinearProgressIndicator(
+          value: indices.isEmpty ? 0 : count / indices.length,
+          minHeight: 8,
+          borderRadius: BorderRadius.circular(8),
+        ),
+      ],
       const SizedBox(height: 18),
       if (selectedStage == 'Первый перелёт')
         body(
           'Начни с вида рейса и покупки билета, потом собери вещи и разберись в аэропорту.',
+        ),
+      if (selectedStage == 'Утрата близкого')
+        body(
+          'Надеемся, что сия чаша минует вас, но если вы потеряли близкого человека, эта памятка поможет разобраться, что делать дальше. Не обязательно справляться со всем в одиночку.',
         ),
       if (selectedStage == 'Первое общежитие')
         body(
@@ -633,7 +644,7 @@ class _Life extends State<Life> {
             final next = List.generate(cards.length, (j) => j).where(
               (j) =>
                   !mastered(j) &&
-                  recommendations(d['group']).contains(cards[j]),
+                  learningRecommendations(d['group']).contains(cards[j]),
             );
             if (next.isNotEmpty) d['focus'] = next.first;
             tab = 1;
@@ -691,6 +702,11 @@ class _Life extends State<Life> {
         heading('Другие шаги: костёр и мангал', size: 20),
         for (final i in routeStages[c.stage]!)
           if (i != index) tile(i, quick: quick),
+      ],
+      if (c.stage == 'Утрата близкого') ...[
+        heading('Другие шаги: утрата близкого', size: 20),
+        for (final i in routeStages[c.stage]!)
+          if (i != index) tile(i, quick: true),
       ],
       if (c.stage == 'Первое общежитие') ...[
         heading('Другие шаги: первое общежитие', size: 20),

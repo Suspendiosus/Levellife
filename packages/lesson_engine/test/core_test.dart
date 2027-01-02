@@ -94,10 +94,26 @@ void main() {
     expect(cards[303].id, 'C16.09');
     expect(search('первое общежитие').map((c) => c.id), route.map((c) => c.id));
   });
+  test(
+    'bereavement guidance is an ordered route and urgent cases retain SOS',
+    () {
+      final route = cards.where((c) => c.stage == 'Утрата близкого').toList();
+      expect(route.length, 9);
+      expect(route.every(guidanceOnly), isTrue);
+      expect(learningRecommendations(3).any(guidanceOnly), isFalse);
+      expect(
+        search('как организовать похороны').map((c) => c.id),
+        route.map((c) => c.id),
+      );
+      expect(search('умер человек дома').first.id, 'C11.09');
+      expect(search('пособие на погребение').first.id, 'C11.15');
+      expect(urgent('человек не дышит'), isTrue);
+    },
+  );
   test('catalog', () {
     validate();
-    expect(cards.length, 370);
-    expect(cards.map((c) => c.stage).toSet().length, 20);
+    expect(cards.length, 379);
+    expect(cards.map((c) => c.stage).toSet().length, 21);
     expect(cards.map((c) => c.id.substring(0, 3)).toSet().length, 17);
   });
   test('full first flight journey is searchable and keeps the old id', () {

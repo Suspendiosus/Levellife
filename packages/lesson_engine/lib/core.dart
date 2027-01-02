@@ -241,6 +241,15 @@ List<Skill> search(String input) {
   ].contains(q)) {
     return cards.where((c) => c.stage == 'Первое общежитие').toList();
   }
+  if ([
+    'похороны',
+    'как организовать похороны',
+    'организация похорон',
+    'что делать если умер близкий',
+    'утрата близкого',
+  ].contains(q)) {
+    return cards.where((c) => c.stage == 'Утрата близкого').toList();
+  }
   final words = q.split(' ');
   bool token(String alias, String word) {
     // Short aliases must match a full word: «риски» is not «рис».
@@ -285,6 +294,12 @@ List<Skill> recommendations(int group) => [
   for (final c in cards)
     if (group == 3 || c.audience == 0 || c.audience == group) c,
 ];
+
+bool guidanceOnly(Skill card) =>
+    card.stage == 'Утрата близкого' || card.id == 'C16.18';
+
+List<Skill> learningRecommendations(int group) =>
+    recommendations(group).where((card) => !guidanceOnly(card)).toList();
 
 void validate() {
   check(

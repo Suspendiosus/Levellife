@@ -48,6 +48,22 @@ void main() {
       isTrue,
     );
   });
+  testWidgets('bereavement is a sober guide, never a quiz', (t) async {
+    final p = Profile.fresh()..data['welcome'] = false;
+    await t.pumpWidget(Life('База жизни: туториал', 0xff5534ca, p));
+    await t.tap(find.text('Помощь'));
+    await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'как организовать похороны');
+    await t.pumpAndSettle();
+    await t.tap(find.text('Что делать, если умер близкий человек дома?'));
+    await t.pumpAndSettle();
+    expect(
+      find.textContaining('Надеемся, что сия чаша минует вас'),
+      findsOneWidget,
+    );
+    expect(find.text('Проверить себя'), findsNothing);
+    expect(p.xp, 0);
+  });
   testWidgets('personal lists are one tap from the personal hub', (t) async {
     final p = Profile.fresh()..data['welcome'] = false;
     await t.pumpWidget(Life('База жизни: туториал', 0xff5534ca, p));
