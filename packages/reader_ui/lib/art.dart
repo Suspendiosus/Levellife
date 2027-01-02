@@ -30,6 +30,28 @@ const visuals = [
   [Icons.list, Icons.restaurant, Icons.groups],
   [Icons.grain, Icons.water_drop, Icons.rice_bowl],
 ];
+IconData symbolFor(int i) {
+  if (i < symbols.length) return symbols[i];
+  final id = cards[i].id.substring(0, 3);
+  return switch (id) {
+    'C01' => Icons.cleaning_services_outlined,
+    'C02' => Icons.build_outlined,
+    'C03' => Icons.water_drop_outlined,
+    'C04' => Icons.lightbulb_outline,
+    'C05' => Icons.home_outlined,
+    'C06' => Icons.restaurant,
+    'C07' || 'C08' => Icons.account_balance_wallet_outlined,
+    'C09' || 'C10' => Icons.work_outline,
+    'C11' => Icons.folder_open,
+    'C12' => Icons.inventory_2_outlined,
+    'C13' => Icons.flight_takeoff,
+    'C14' => Icons.event_note,
+    'C15' => Icons.wifi,
+    'C16' => Icons.people_outline,
+    _ => Icons.checklist_rounded,
+  };
+}
+
 Widget illustration(int i, int j) {
   final label = cards[i].steps[j].split('.').first;
   return Semantics(
@@ -47,7 +69,26 @@ Widget illustration(int i, int j) {
               ? CustomPaint(size: const Size(210, 95), painter: _Scale(j))
               : i == 0
               ? CustomPaint(size: const Size(210, 100), painter: _Bag(j))
-              : Icon(visuals[i][j], size: 56, color: const Color(0xff22335b)),
+              : ['C02.18', 'C02.20', 'C02.24'].contains(cards[i].id) && j == 1
+              ? CustomPaint(size: const Size(230, 100), painter: _Shanks())
+              : cards[i].id == 'C02.07' && j == 0
+              ? CustomPaint(size: const Size(220, 100), painter: _Profiles())
+              : Icon(
+                  i < visuals.length
+                      ? visuals[i][j]
+                      : [
+                          'C02.18',
+                          'C02.20',
+                          'C02.24',
+                          'C02.07',
+                        ].contains(cards[i].id)
+                      ? (j == 2
+                            ? Icons.check_circle_outline
+                            : Icons.description_outlined)
+                      : symbolFor(i),
+                  size: 56,
+                  color: const Color(0xff22335b),
+                ),
         ),
       ),
     ),
@@ -189,4 +230,133 @@ class _Scale extends CustomPainter {
 
   @override
   bool shouldRepaint(_Scale old) => old.step != step;
+}
+
+// Original simplified comparison diagrams: they identify shapes, not a
+// manufacturing drawing or an operating instruction.
+class _Shanks extends CustomPainter {
+  @override
+  void paint(Canvas c, Size size) {
+    final stroke = Paint()
+      ..color = ink
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2;
+    final metal = Paint()..color = const Color(0xffaab7cc);
+    void bit(double y, bool slotted) {
+      final p = Path()
+        ..moveTo(12, y)
+        ..lineTo(30, y - 10)
+        ..lineTo(109, y - 10)
+        ..lineTo(109, y - 7)
+        ..lineTo(209, y - 7)
+        ..lineTo(209, y + 7)
+        ..lineTo(109, y + 7)
+        ..lineTo(109, y + 10)
+        ..lineTo(30, y + 10)
+        ..close();
+      c.drawPath(p, metal);
+      c.drawPath(p, stroke);
+      for (var x = 30.0; x < 103; x += 14) {
+        c.drawLine(Offset(x, y + 10), Offset(x + 8, y - 10), stroke);
+      }
+      if (slotted) {
+        for (final dy in [-3.5, 3.5]) {
+          c.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(132, y + dy - 2, 47, 4),
+              const Radius.circular(2),
+            ),
+            Paint()..color = ink,
+          );
+        }
+      }
+    }
+
+    bit(16, false);
+    bit(64, true);
+    void label(String text, double y) {
+      final painter = TextPainter(
+        text: TextSpan(
+          text: text,
+          style: const TextStyle(
+            color: ink,
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      painter.paint(c, Offset((size.width - painter.width) / 2, y));
+    }
+
+    label('Цилиндрический', 29);
+    label('SDS с пазами (условно)', 77);
+  }
+
+  @override
+  bool shouldRepaint(_Shanks oldDelegate) => false;
+}
+
+class _Profiles extends CustomPainter {
+  @override
+  void paint(Canvas c, Size size) {
+    final fill = Paint()..color = const Color(0xffaab7cc);
+    final line = Paint()
+      ..color = ink
+      ..strokeWidth = 5
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 4; i++) {
+      final x = 27.0 + i * 55;
+      c.drawCircle(Offset(x, 42), 22, fill);
+    }
+    c.drawLine(const Offset(15, 42), const Offset(39, 42), line);
+    for (final x in [82.0, 137.0]) {
+      c.drawLine(Offset(x - 12, 42), Offset(x + 12, 42), line);
+      c.drawLine(Offset(x, 30), Offset(x, 54), line);
+    }
+    final fine = Paint()
+      ..color = ink
+      ..strokeWidth = 2;
+    for (final dx in [-1, 1]) {
+      for (final dy in [-1, 1]) {
+        c.drawLine(
+          Offset(137 + dx * 7, 42 + dy * 7),
+          Offset(137 + dx * 13, 42 + dy * 13),
+          fine,
+        );
+      }
+    }
+    final star = Path()
+      ..moveTo(192, 27)
+      ..lineTo(197, 35)
+      ..lineTo(207, 35)
+      ..lineTo(202, 42)
+      ..lineTo(207, 49)
+      ..lineTo(197, 49)
+      ..lineTo(192, 57)
+      ..lineTo(187, 49)
+      ..lineTo(177, 49)
+      ..lineTo(182, 42)
+      ..lineTo(177, 35)
+      ..lineTo(187, 35)
+      ..close();
+    c.drawPath(star, Paint()..color = ink);
+    for (var i = 0; i < 4; i++) {
+      final t = TextPainter(
+        text: TextSpan(
+          text: ['SL', 'PH', 'PZ', 'T'][i],
+          style: const TextStyle(
+            color: ink,
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      t.paint(c, Offset(27 + i * 55 - t.width / 2, 70));
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Profiles oldDelegate) => false;
 }

@@ -30,6 +30,54 @@ void main() {
     await tap('Создать чек-лист');
     expect(find.text('Щипцы'), findsOneWidget);
   });
+  testWidgets('expanded catalog opens a new lesson with all steps and a list', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      Life('База жизни: туториал', 0xff5534ca, Profile.fresh()),
+    );
+    Future<void> tap(String s) async {
+      final f = find.text(s).first;
+      await t.ensureVisible(f);
+      await t.pumpAndSettle();
+      await t.tap(f);
+      await t.pumpAndSettle();
+    }
+
+    await tap('Пропустить');
+    await tap('Помощь');
+    await t.enterText(find.byType(TextField), 'перфоратор');
+    await t.pumpAndSettle();
+    final skill = cards.firstWhere((c) => c.id == 'C02.18');
+    await tap(skill.title);
+    expect(find.text(skill.answer), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await tap('Создать чек-лист');
+    expect(find.text(skill.items.first), findsOneWidget);
+  });
+  testWidgets('library category does not hide results from other categories', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      Life('База жизни: туториал', 0xff5534ca, Profile.fresh()),
+    );
+    Future<void> tap(String s) async {
+      final f = find.text(s).first;
+      await t.ensureVisible(f);
+      await t.pumpAndSettle();
+      await t.tap(f);
+      await t.pumpAndSettle();
+    }
+
+    await tap('Пропустить');
+    await tap('Помощь');
+    await tap('Инструменты');
+    expect(find.text('Чем дрель отличается от перфоратора?'), findsOneWidget);
+    expect(find.text('Как сварить макароны?'), findsNothing);
+    await t.enterText(find.byType(TextField), 'макароны');
+    await t.pumpAndSettle();
+    expect(find.text('Как сварить макароны?'), findsOneWidget);
+  });
   for (final size in [
     const Size(320, 640),
     const Size(390, 844),

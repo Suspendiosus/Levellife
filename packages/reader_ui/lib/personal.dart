@@ -67,7 +67,7 @@ extension Personal on _Life {
     heading('Скопировать шаблон', size: 20),
     for (int i = 0; i < cards.length; i++)
       ListTile(
-        leading: Icon(symbols[i]),
+        leading: Icon(symbolFor(i)),
         title: Text(cards[i].stage),
         subtitle: Text(cards[i].title),
         onTap: () => make(i),
@@ -168,9 +168,9 @@ extension Personal on _Life {
         '${p.xp} XP',
         p.xp == 0
             ? 'Первый навык ещё впереди'
-            : p.xp >= 50
-            ? 'Пять навыков освоено'
-            : 'Первый навык освоен',
+            : p.xp == 10
+            ? 'Первый навык пройден'
+            : 'Пройдено навыков: ${p.xp ~/ 10}',
         Icons.bolt,
       ),
       for (final entry in {

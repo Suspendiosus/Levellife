@@ -1,7 +1,9 @@
 import 'dart:io';
 import 'dart:convert';
+
 import 'package:crypto/crypto.dart';
 part 'catalog.dart';
+part 'expanded_catalog.dart';
 
 typedef JsonRow = Map<String, dynamic>;
 
@@ -169,24 +171,48 @@ List<Skill> search(String input) {
   if (q.isEmpty) return cards;
   if (urgent(q)) return [];
   final words = q.split(' ');
-  return cards
-      .where(
-        (c) => c.tags
-            .split('|')
-            .any(
-              (s) => s.contains(' ')
-                  ? q.contains(s)
-                  : words.any(
-                      (w) => s.startsWith('рис') ? w == s : w.startsWith(s),
-                    ),
-            ),
-      )
-      .toList();
+  bool token(String alias, String word) {
+    // Short aliases must match a full word: «риски» is not «рис».
+    return alias.length <= 3 || alias.startsWith('рис')
+        ? word == alias
+        : word.startsWith(alias);
+  }
+
+  int score(Skill c) {
+    var total = 0;
+    for (final raw in c.tags.split('|')) {
+      final alias = clean(raw);
+      if (alias.isEmpty) continue;
+      if (alias.contains(' ')) {
+        if (' $q '.contains(' $alias ')) {
+          total += 20 + alias.split(' ').length * 7 + alias.length;
+        } else if (q.contains(alias)) {
+          total += 14 + alias.length;
+        }
+      } else if (words.any((w) => token(alias, w))) {
+        total += (words.contains(alias) ? 8 : 5) + alias.length;
+      }
+    }
+    // Title terms only refine a real alias match, never generate a hit by
+    // themselves from common words such as «как» or «что».
+    if (total > 0 && clean(c.title) == q) total += 100;
+    return total;
+  }
+
+  final ranked = [
+    for (final c in cards)
+      if (score(c) > 0) (card: c, rank: score(c)),
+  ];
+  ranked.sort((a, b) {
+    final cmp = b.rank.compareTo(a.rank);
+    return cmp == 0 ? a.card.id.compareTo(b.card.id) : cmp;
+  });
+  return [for (final r in ranked) r.card];
 }
 
 void validate() {
   check(
-    cards.length == 13 && cards.map((c) => c.id).toSet().length == cards.length,
+    cards.isNotEmpty && cards.map((c) => c.id).toSet().length == cards.length,
   );
   for (final c in cards) {
     check(RegExp(r'^C\d\d\.\d\d').hasMatch(c.id));

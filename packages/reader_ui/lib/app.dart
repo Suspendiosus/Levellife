@@ -37,7 +37,7 @@ class _Life extends State<Life> {
   late Profile p = widget.profile;
   JsonRow get d => p.data;
   int tab = 0, index = 0, listIndex = 0;
-  String view = '', query = '';
+  String view = '', query = '', category = '';
   bool missed = false;
   final nav = GlobalKey<NavigatorState>();
   final messenger = GlobalKey<ScaffoldMessengerState>();
@@ -61,6 +61,7 @@ class _Life extends State<Life> {
     tab = i;
     view = '';
     query = '';
+    category = '';
   });
   void open(int i, {bool quick = false}) => change(() {
     index = i;
@@ -355,6 +356,16 @@ class _Life extends State<Life> {
     ),
   ], color: Color(widget.seed));
   bool has(String key, int i) => d[key].contains(cards[i].id);
+  Map<String, List<int>> get routeStages {
+    final groups = <String, List<int>>{};
+    for (var i = 0; i < cards.length; i++) {
+      groups.putIfAbsent(cards[i].stage, () => []).add(i);
+    }
+    return groups;
+  }
+
+  bool mastered(int i) => has('done', i) || has('known', i);
+
   Widget tile(int i, {bool quick = false}) => Card(
     elevation: 0,
     margin: const EdgeInsets.only(bottom: 8),
@@ -363,32 +374,30 @@ class _Life extends State<Life> {
       leading: CircleAvatar(
         child: has('done', i) || has('known', i)
             ? const Icon(Icons.check)
-            : Icon(symbols[i]),
+            : Icon(symbolFor(i)),
       ),
       title: Text(
         cards[i].title,
         style: const TextStyle(fontWeight: FontWeight.w600),
       ),
-      subtitle: quick
-          ? null
-          : Text(
-              '${(i == 12 ? 3 : i + 1).toString().padLeft(2, '0')}  ·  ${cards[i].stage}',
-            ),
+      subtitle: quick ? null : Text('${cards[i].stage}'),
       trailing: const Icon(Icons.chevron_right),
       onTap: () => open(i, quick: quick),
     ),
   );
   List<Widget> home() {
     int i = d['focus'];
-    final n = List.generate(
-      12,
-      (i) => i,
-    ).where((i) => has('done', i) || has('known', i)).length;
+    final groups = routeStages;
+    final n = groups.values.where((indices) => indices.every(mastered)).length;
+    final completed = List.generate(
+      cards.length,
+      (j) => j,
+    ).where(mastered).length;
     return [
       banner(
         cards[i].title,
         '${cards[i].stage}   •   1–3 мин   •   ${p.xp} XP',
-        symbols[i],
+        symbolFor(i),
       ),
       button(
         d['position'][cards[i].id] == 1 ? 'Продолжить урок' : 'Начать урок',
@@ -396,25 +405,33 @@ class _Life extends State<Life> {
         primary: true,
       ),
       button('Помоги сейчас', () => go(1)),
-      heading('Мой маршрут   $n / 12', size: 21),
+      heading('Мой маршрут   $n / ${groups.length}', size: 21),
+      body('$completed из ${cards.length} навыков отмечено'),
       LinearProgressIndicator(
-        value: n / 12,
+        value: completed / cards.length,
         minHeight: 8,
         borderRadius: BorderRadius.circular(8),
       ),
       const SizedBox(height: 16),
-      LayoutBuilder(
-        builder: (_, b) => Wrap(
-          spacing: 12,
-          children: [
-            for (final j in [0, 1, 2, 12, 3, 4, 5, 6, 7, 8, 9, 10, 11])
-              SizedBox(
-                width: b.maxWidth > 650 ? (b.maxWidth - 12) / 2 : b.maxWidth,
-                child: tile(j),
-              ),
-          ],
+      for (final group in groups.entries)
+        Card(
+          elevation: 0,
+          margin: const EdgeInsets.only(bottom: 10),
+          child: ExpansionTile(
+            key: PageStorageKey('stage-${group.key}'),
+            initiallyExpanded: group.value.contains(i),
+            leading: Icon(symbolFor(group.value.first)),
+            title: Text(
+              group.key,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              '${group.value.where(mastered).length} / ${group.value.length} навыков',
+            ),
+            childrenPadding: const EdgeInsets.symmetric(horizontal: 10),
+            children: [for (final j in group.value) tile(j)],
+          ),
         ),
-      ),
       heading('Навык дня', size: 20),
       tile(DateTime.now().difference(DateTime(2025)).inDays % cards.length),
     ];
@@ -464,9 +481,9 @@ class _Life extends State<Life> {
           'К маршруту',
           () => change(() {
             final next = List.generate(
-              12,
+              cards.length,
               (j) => j,
-            ).where((j) => !has('done', j) && !has('known', j));
+            ).where((j) => !mastered(j));
             if (next.isNotEmpty) d['focus'] = next.first;
             tab = 0;
             view = '';
@@ -483,6 +500,10 @@ class _Life extends State<Life> {
       ),
       heading(c.title),
       body(c.answer),
+      if (c.caution.isNotEmpty)
+        box([
+          Text(c.caution, style: const TextStyle(fontWeight: FontWeight.w600)),
+        ]),
       if (index == 2 || index == 12)
         box([
           const Text(
@@ -520,6 +541,33 @@ class _Life extends State<Life> {
     ];
   }
 
+  static const categoryLabels = {
+    'C01': 'Дом и быт',
+    'C02': 'Инструменты',
+    'C03': 'Сантехника',
+    'C04': 'Электрика',
+    'C05': 'Жильё и ЖКХ',
+    'C06': 'Кухня',
+    'C07': 'Деньги',
+    'C08': 'Налоги',
+    'C09': 'Работа',
+    'C10': 'Трудовые права',
+    'C11': 'Документы',
+    'C12': 'Покупки',
+    'C13': 'Транспорт',
+    'C14': 'Здоровье',
+    'C15': 'Цифровой быт',
+    'C16': 'Общение',
+    'C17': 'Право',
+  };
+
+  Iterable<Skill> get guideResults => search(query).where(
+    (c) =>
+        query.trim().isNotEmpty ||
+        category.isEmpty ||
+        c.id.startsWith(category),
+  );
+
   List<Widget> help() => [
     heading('Помоги сейчас'),
     TextFormField(
@@ -534,7 +582,7 @@ class _Life extends State<Life> {
     const SizedBox(height: 16),
     if (urgent(query))
       ...sos()
-    else if (search(query).isEmpty)
+    else if (guideResults.isEmpty)
       body('Проверенного ответа пока нет. Попробуй другое слово.')
     else ...[
       if (query.isEmpty) ...[
@@ -549,9 +597,28 @@ class _Life extends State<Life> {
               ),
           ],
         ),
+        heading('Разделы', size: 20),
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          children: [
+            ChoiceChip(
+              label: const Text('Все'),
+              selected: category.isEmpty,
+              onSelected: (_) => setState(() => category = ''),
+            ),
+            for (final entry in categoryLabels.entries)
+              if (cards.any((c) => c.id.startsWith(entry.key)))
+                ChoiceChip(
+                  label: Text(entry.value),
+                  selected: category == entry.key,
+                  onSelected: (_) => setState(() => category = entry.key),
+                ),
+          ],
+        ),
         heading('Быстрые инструкции', size: 20),
       ],
-      for (final c in search(query)) tile(cards.indexOf(c), quick: true),
+      for (final c in guideResults) tile(cards.indexOf(c), quick: true),
     ],
   ];
   List<Widget> sos() => [

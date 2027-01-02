@@ -14,6 +14,7 @@ class Skill {
       mission,
       source;
   final List<String> steps, items;
+  final String caution;
   const Skill(
     this.id,
     this.stage,
@@ -29,6 +30,7 @@ class Skill {
     this.mission,
     this.items, [
     this.source = 'Авторский пример',
+    this.caution = '',
   ]);
 }
 
@@ -295,4 +297,5 @@ const cards = [
     ['Рис', 'Вода', 'Мерка', 'Кастрюля'],
     'https://www.makfa.ru/tasty/kak-varit-ris/',
   ),
+  ...extraCards,
 ];
