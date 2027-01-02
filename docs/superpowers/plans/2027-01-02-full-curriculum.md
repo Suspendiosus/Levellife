@@ -7,4 +7,4 @@
 - [x] C01–C06: author missing household, tools, plumbing, electrical, housing, kitchen cards and separate campfire/grill/shashlik topics. Safety sources and constraints.
 - [x] C07–C17: author finance, tax, labor, documents, consumer, transport, health, digital, interpersonal, legal; official regional sources; no simulated claims of professional review.
 - [x] Review older 74, fill critical gaps and add relevant search aliases. Explicitly verify no duplicates, all planned IDs, relevant search results, existing backup compatibility.
-- [ ] Full engine/UI tests and Dart analysis; build APK after completion; verify artifacts and report remaining release gates.
+- [x] Full engine/UI tests and Dart analysis; build APK after completion; verify artifacts and report remaining release gates.
