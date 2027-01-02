@@ -144,7 +144,7 @@ extension Personal on _Life {
         if (await confirm('Удалить этот список?'))
           change(() {
             p.lists.removeAt(listIndex);
-            view = '';
+            view = 'lists';
           });
       }),
     ];

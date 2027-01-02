@@ -5,6 +5,7 @@ import 'package:crypto/crypto.dart';
 part 'catalog.dart';
 part 'expanded_catalog.dart';
 part 'everyday_catalog.dart';
+part 'flight_catalog.dart';
 
 typedef JsonRow = Map<String, dynamic>;
 
@@ -175,10 +176,33 @@ bool urgent(String q) {
   ).hasMatch(risk);
 }
 
+List<Skill> get firstFlightJourney => [
+  for (final id in [
+    'C13.07',
+    'C13.08',
+    'C13.09',
+    'C13.06',
+    'C13.10',
+    'C13.11',
+    'C13.12',
+    'C13.13',
+    'C13.14',
+  ])
+    cards.firstWhere((c) => c.id == id),
+];
+
 List<Skill> search(String input) {
   final q = clean(input);
   if (q.isEmpty) return cards;
   if (urgent(q)) return [];
+  if ([
+    'первый полет',
+    'первый перелет',
+    'первый раз лечу',
+    'лечу первый раз',
+    'полет в первый раз',
+  ].contains(q))
+    return firstFlightJourney;
   final words = q.split(' ');
   bool token(String alias, String word) {
     // Short aliases must match a full word: «риски» is not «рис».

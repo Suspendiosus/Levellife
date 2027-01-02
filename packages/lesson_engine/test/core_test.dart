@@ -6,9 +6,37 @@ import 'dart:io';
 void main() {
   test('catalog', () {
     validate();
-    expect(cards.length, 66);
+    expect(cards.length, 74);
     expect(cards.map((c) => c.stage).toSet().length, 12);
     expect(cards.map((c) => c.id.substring(0, 3)).toSet().length, 17);
+  });
+  test('full first flight journey is searchable and keeps the old id', () {
+    expect(cards[10].id, 'C13.06');
+    const topics = {
+      'международный рейс': 'C13.07',
+      'как купить авиабилет': 'C13.08',
+      'что брать в ручную кладь': 'C13.09',
+      'как зарегистрироваться на рейс': 'C13.10',
+      'как пройти паспортный контроль': 'C13.11',
+      'как найти выход на посадку': 'C13.12',
+      'как пересесть на другой самолёт': 'C13.13',
+      'как получить багаж': 'C13.14',
+    };
+    for (final e in topics.entries) {
+      expect(search(e.key).first.id, e.value, reason: e.key);
+    }
+    expect(cards.where((c) => c.stage == 'Первый перелёт'), hasLength(9));
+    expect(search('первый полёт').map((c) => c.id), [
+      'C13.07',
+      'C13.08',
+      'C13.09',
+      'C13.06',
+      'C13.10',
+      'C13.11',
+      'C13.12',
+      'C13.13',
+      'C13.14',
+    ]);
   });
   test('direct search', () {
     for (final q in [

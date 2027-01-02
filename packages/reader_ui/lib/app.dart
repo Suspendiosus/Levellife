@@ -37,11 +37,19 @@ class _Life extends State<Life> {
   late Profile p = widget.profile;
   JsonRow get d => p.data;
   int tab = 0, index = 0, listIndex = 0;
-  String view = '', query = '', category = '';
+  String view = '', query = '', category = '', selectedStage = '';
+  String returnView = '', sosReturnView = '';
   bool missed = false;
   final nav = GlobalKey<NavigatorState>();
   final messenger = GlobalKey<ScaffoldMessengerState>();
   final reminder = Reminder();
+  final searchController = TextEditingController();
+  @override
+  void dispose() {
+    searchController.dispose();
+    super.dispose();
+  }
+
   BuildContext get ctx => nav.currentState!.overlay!.context;
   void toast(String s) {
     messenger.currentState
@@ -61,9 +69,13 @@ class _Life extends State<Life> {
     tab = i;
     view = '';
     query = '';
+    searchController.clear();
     category = '';
+    selectedStage = '';
+    returnView = '';
   });
   void open(int i, {bool quick = false}) => change(() {
+    if (view != 'lesson' && view != 'guide') returnView = view;
     index = i;
     view = quick ? 'guide' : 'lesson';
     missed = false;
@@ -71,12 +83,25 @@ class _Life extends State<Life> {
     if (!quick) d['focus'] = i;
   });
   void back() => setState(() {
-    view = '';
+    if (view == 'sos') {
+      view = sosReturnView;
+    } else if (view == 'lesson' || view == 'guide') {
+      view = returnView;
+    } else if (view == 'list') {
+      view = 'lists';
+    } else if (view.isNotEmpty) {
+      view = '';
+      selectedStage = '';
+    } else {
+      category = '';
+      query = '';
+      searchController.clear();
+    }
   });
   void make(int i, {String? title}) => change(() {
     p.copyList(i, title: title);
     listIndex = p.lists.length - 1;
-    tab = 2;
+    tab = 3;
     view = 'list';
   });
   ThemeData theme(Brightness b) {
@@ -120,37 +145,48 @@ class _Life extends State<Life> {
       builder: (context) {
         final wide = MediaQuery.sizeOf(context).width >= 720;
         final big = MediaQuery.textScalerOf(context).scale(14) > 20;
-        const labels = ['Маршрут', 'Помощь', 'Списки', 'Профиль'];
+        const labels = ['Главная', 'Навыки', 'Помощь', 'Моё'];
         const icons = [
+          Icons.home_rounded,
           Icons.route_rounded,
           Icons.search_rounded,
-          Icons.checklist_rounded,
           Icons.person_outline_rounded,
         ];
         final inner = view.isNotEmpty;
         final showNav = !inner && !d['welcome'];
+        final canGoBack = inner || (tab == 2 && category.isNotEmpty);
         final emergency = view == 'sos';
         final page = emergency
             ? sos()
             : view == 'list'
             ? personalList()
+            : view == 'lists'
+            ? lists()
+            : view == 'settings'
+            ? settings()
+            : view == 'stage'
+            ? stagePage()
             : inner
             ? lesson()
             : d['welcome']
             ? welcome()
-            : [home, help, lists, settings][tab]();
+            : [home, route, help, personalHub][tab]();
         return PopScope(
-          canPop: !inner,
+          canPop: !canGoBack,
           onPopInvokedWithResult: (ok, _) {
             if (!ok) back();
           },
           child: Scaffold(
             appBar: AppBar(
               backgroundColor: Colors.transparent,
-              leading: inner ? BackButton(onPressed: back) : null,
+              leading: canGoBack ? BackButton(onPressed: back) : null,
               centerTitle: false,
               title: Text(
-                emergency ? 'Срочно' : widget.name,
+                emergency
+                    ? 'Срочно'
+                    : inner || tab == 0 || d['welcome']
+                    ? widget.name
+                    : labels[tab],
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 18,
@@ -161,7 +197,10 @@ class _Life extends State<Life> {
               actions: [
                 if (!emergency)
                   TextButton.icon(
-                    onPressed: () => setState(() => view = 'sos'),
+                    onPressed: () => setState(() {
+                      sosReturnView = view;
+                      view = 'sos';
+                    }),
                     icon: const Icon(Icons.sos_rounded),
                     label: const Text('112'),
                     style: TextButton.styleFrom(
@@ -211,7 +250,7 @@ class _Life extends State<Life> {
                         constraints: const BoxConstraints(maxWidth: 850),
                         child: SingleChildScrollView(
                           key: ValueKey(
-                            '$view/$tab/$index/${d['welcome']}/${d['position'][cards[index].id]}',
+                            '$view/$tab/$index/$category/${d['welcome']}/${d['position'][cards[index].id]}',
                           ),
                           padding: const EdgeInsets.fromLTRB(18, 12, 18, 32),
                           child: Column(
@@ -290,7 +329,7 @@ class _Life extends State<Life> {
       'Помоги сейчас',
       () => change(() {
         d['welcome'] = false;
-        tab = 1;
+        tab = 2;
       }),
     ),
     heading('Что сейчас актуально?', size: 20),
@@ -322,7 +361,7 @@ class _Life extends State<Life> {
       'Научи меня',
       () => change(() {
         d['welcome'] = false;
-        tab = 0;
+        tab = 1;
       }),
       primary: true,
     ),
@@ -385,53 +424,83 @@ class _Life extends State<Life> {
       onTap: () => open(i, quick: quick),
     ),
   );
+  Widget actionTile(
+    String title,
+    String subtitle,
+    IconData icon,
+    VoidCallback action, {
+    bool prominent = false,
+  }) => Builder(
+    builder: (context) {
+      final colors = Theme.of(context).colorScheme;
+      return Card(
+        color: prominent ? colors.primaryContainer : colors.surfaceContainerLow,
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: 12),
+        child: ListTile(
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 10,
+          ),
+          leading: CircleAvatar(radius: 24, child: Icon(icon)),
+          title: Text(
+            title,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          ),
+          subtitle: Text(subtitle),
+          trailing: const Icon(Icons.arrow_forward_rounded),
+          onTap: action,
+        ),
+      );
+    },
+  );
+
   List<Widget> home() {
-    int i = d['focus'];
-    final groups = routeStages;
-    final n = groups.values.where((indices) => indices.every(mastered)).length;
+    final i = d['focus'] as int;
     final completed = List.generate(
       cards.length,
       (j) => j,
     ).where(mastered).length;
     return [
       banner(
-        cards[i].title,
-        '${cards[i].stage}   •   1–3 мин   •   ${p.xp} XP',
-        symbolFor(i),
+        'Взрослеть можно без паники',
+        'Никто не выдаёт инструкцию к взрослой жизни. Мы решили исправить это.',
+        Icons.explore_outlined,
       ),
-      button(
-        d['position'][cards[i].id] == 1 ? 'Продолжить урок' : 'Начать урок',
-        () => open(i),
-        primary: true,
+      actionTile(
+        'Научи меня',
+        'Прокачивай навыки в своём темпе',
+        Icons.school_rounded,
+        () => go(1),
+        prominent: true,
       ),
-      button('Помоги сейчас', () => go(1)),
-      heading('Мой маршрут   $n / ${groups.length}', size: 21),
+      actionTile(
+        'Помоги сейчас',
+        'Найди ответ на конкретный вопрос',
+        Icons.search_rounded,
+        () => go(2),
+      ),
+      heading('Твой следующий шаг', size: 21),
+      box([
+        Text(
+          cards[i].stage,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        heading(cards[i].title, size: 20),
+        body('1–3 мин · ${p.xp} XP'),
+        button(
+          d['position'][cards[i].id] == 1 ? 'Продолжить урок' : 'Начать урок',
+          () => open(i),
+          primary: true,
+        ),
+      ]),
       body('$completed из ${cards.length} навыков отмечено'),
       LinearProgressIndicator(
         value: completed / cards.length,
         minHeight: 8,
         borderRadius: BorderRadius.circular(8),
       ),
-      const SizedBox(height: 16),
-      for (final group in groups.entries)
-        Card(
-          elevation: 0,
-          margin: const EdgeInsets.only(bottom: 10),
-          child: ExpansionTile(
-            key: PageStorageKey('stage-${group.key}'),
-            initiallyExpanded: group.value.contains(i),
-            leading: Icon(symbolFor(group.value.first)),
-            title: Text(
-              group.key,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-            subtitle: Text(
-              '${group.value.where(mastered).length} / ${group.value.length} навыков',
-            ),
-            childrenPadding: const EdgeInsets.symmetric(horizontal: 10),
-            children: [for (final j in group.value) tile(j)],
-          ),
-        ),
+      const SizedBox(height: 18),
       heading('Навык дня', size: 20),
       tile(
         cards.indexOf(
@@ -443,6 +512,76 @@ class _Life extends State<Life> {
       ),
     ];
   }
+
+  List<Widget> route() {
+    final groups = routeStages;
+    return [
+      heading('Мой маршрут'),
+      body('Выбирай любой этап. Не нужно проходить всё по порядку.'),
+      for (final entry in groups.entries)
+        actionTile(
+          entry.key,
+          '${entry.value.where(mastered).length} из ${entry.value.length} навыков',
+          symbolFor(entry.value.first),
+          () => setState(() {
+            selectedStage = entry.key;
+            view = 'stage';
+          }),
+        ),
+    ];
+  }
+
+  List<Widget> stagePage() {
+    final indices = routeStages[selectedStage] ?? [];
+    final count = indices.where(mastered).length;
+    return [
+      heading(selectedStage),
+      body('$count из ${indices.length} навыков отмечено'),
+      LinearProgressIndicator(
+        value: indices.isEmpty ? 0 : count / indices.length,
+        minHeight: 8,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      const SizedBox(height: 18),
+      if (selectedStage == 'Первый перелёт')
+        body(
+          'Начни с вида рейса и покупки билета, потом собери вещи и разберись в аэропорту.',
+        ),
+      for (final i in orderedStage(indices)) tile(i),
+    ];
+  }
+
+  List<int> orderedStage(List<int> indices) {
+    if (indices.isEmpty || cards[indices.first].stage != 'Первый перелёт')
+      return indices;
+    return [for (final card in firstFlightJourney) cards.indexOf(card)];
+  }
+
+  List<Widget> personalHub() => [
+    heading('Личное'),
+    banner(
+      '${p.xp} XP',
+      'Здесь всё, что ты уже успел освоить или решил сохранить.',
+      Icons.bolt_rounded,
+    ),
+    actionTile(
+      'Мои чек-листы',
+      '${p.lists.length} списков · создай или возьми готовый',
+      Icons.checklist_rounded,
+      () => setState(() => view = 'lists'),
+    ),
+    actionTile(
+      'Прогресс и настройки',
+      'Избранное, повторение, интересы, напоминания',
+      Icons.person_outline_rounded,
+      () => setState(() => view = 'settings'),
+    ),
+    if (d['star'].isNotEmpty) ...[
+      heading('Избранное', size: 20),
+      for (final id in (d['star'] as List).reversed)
+        tile(cards.indexWhere((c) => c.id == id), quick: true),
+    ],
+  ];
 
   List<Widget> lesson() {
     final c = cards[index];
@@ -493,8 +632,9 @@ class _Life extends State<Life> {
                   recommendations(d['group']).contains(cards[j]),
             );
             if (next.isNotEmpty) d['focus'] = next.first;
-            tab = 0;
+            tab = 1;
             view = '';
+            selectedStage = '';
           }),
           primary: true,
         ),
@@ -543,6 +683,12 @@ class _Life extends State<Life> {
           () => change(() => p.flag('known', id, !has('known', index))),
         ),
       body('Понадобится · ${c.items.join(', ')}'),
+      if (c.stage == 'Первый перелёт') ...[
+        heading('Другие шаги первого перелёта', size: 20),
+        for (final i in orderedStage(routeStages[c.stage]!))
+          if (i != index) tile(i, quick: quick),
+      ],
+
       SelectableText(
         '${c.id} · RU · v1 · Учебная версия\n${c.source}\n02.01.2027 · Без экспертной вычитки',
       ),
@@ -576,57 +722,106 @@ class _Life extends State<Life> {
         c.id.startsWith(category),
   );
 
+  Widget categoryGrid() => LayoutBuilder(
+    builder: (context, c) {
+      final wide =
+          c.maxWidth >= 340 && MediaQuery.textScalerOf(context).scale(14) <= 20;
+      final width = wide ? (c.maxWidth - 12) / 2 : c.maxWidth;
+      return Wrap(
+        spacing: 12,
+        runSpacing: 10,
+        children: [
+          for (final entry in categoryLabels.entries)
+            if (cards.any((c) => c.id.startsWith(entry.key)))
+              SizedBox(
+                width: width,
+                child: Card(
+                  margin: EdgeInsets.zero,
+                  elevation: 0,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => setState(() => category = entry.key),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            symbolFor(
+                              cards.indexWhere(
+                                (c) => c.id.startsWith(entry.key),
+                              ),
+                            ),
+                            size: 28,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            entry.value,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text(
+                            '${cards.where((c) => c.id.startsWith(entry.key)).length} подсказок',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+        ],
+      );
+    },
+  );
+
   List<Widget> help() => [
     heading('Помоги сейчас'),
     TextFormField(
-      initialValue: query,
-      decoration: const InputDecoration(
-        prefixIcon: Icon(Icons.search),
+      controller: searchController,
+      decoration: InputDecoration(
+        prefixIcon: const Icon(Icons.search),
         hintText: 'Как сварить рис?',
-        border: OutlineInputBorder(),
+        border: const OutlineInputBorder(),
+        suffixIcon: query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Очистить поиск',
+                icon: const Icon(Icons.close),
+                onPressed: () => setState(() {
+                  searchController.clear();
+                  query = '';
+                }),
+              ),
       ),
       onChanged: (s) => setState(() => query = s),
     ),
     const SizedBox(height: 16),
     if (urgent(query))
       ...sos()
-    else if (guideResults.isEmpty)
-      body('Проверенного ответа пока нет. Попробуй другое слово.')
-    else ...[
-      if (query.isEmpty) ...[
-        heading('Первый раз', size: 20),
-        Wrap(
-          spacing: 8,
-          children: [
-            for (final i in [3, 4, 10, 7, 8, 6])
-              ActionChip(
-                label: Text(cards[i].stage),
-                onPressed: () => open(i, quick: true),
-              ),
-          ],
-        ),
-        heading('Разделы', size: 20),
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-          children: [
-            ChoiceChip(
-              label: const Text('Все'),
-              selected: category.isEmpty,
-              onSelected: (_) => setState(() => category = ''),
-            ),
-            for (final entry in categoryLabels.entries)
-              if (cards.any((c) => c.id.startsWith(entry.key)))
-                ChoiceChip(
-                  label: Text(entry.value),
-                  selected: category == entry.key,
-                  onSelected: (_) => setState(() => category = entry.key),
-                ),
-          ],
-        ),
-        heading('Быстрые инструкции', size: 20),
-      ],
+    else if (query.trim().isNotEmpty) ...[
+      heading('Результаты поиска', size: 20),
+      if (guideResults.isEmpty)
+        body('Проверенного ответа пока нет. Попробуй другое слово.'),
       for (final c in guideResults) tile(cards.indexOf(c), quick: true),
+    ] else if (category.isNotEmpty) ...[
+      TextButton.icon(
+        icon: const Icon(Icons.arrow_back),
+        onPressed: () => setState(() => category = ''),
+        label: const Text('Все разделы'),
+      ),
+      heading(categoryLabels[category]!, size: 21),
+      for (final c in guideResults) tile(cards.indexOf(c), quick: true),
+    ] else ...[
+      body('Что случилось? Выбирай тему или просто напиши вопрос.'),
+      heading('Разделы', size: 20),
+      categoryGrid(),
+      const SizedBox(height: 16),
+      heading('Частые вопросы', size: 20),
+      for (final id in ['C06.11', 'C13.07', 'C05.20.first'])
+        tile(cards.indexWhere((c) => c.id == id), quick: true),
     ],
   ];
   List<Widget> sos() => [
